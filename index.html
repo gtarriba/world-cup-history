@@ -102,11 +102,21 @@ button:hover{border-color:var(--mute)}
 .bar .tr i{display:block;height:100%;background:var(--c);border-radius:0 4px 4px 0;min-width:2px}
 .bar b{text-align:right;font-variant-numeric:tabular-nums}
 @media(min-width:900px){.cmp{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}}
+.tog{background:transparent;color:#d7eadd;border-color:#2f8a57}
+.tog.on{background:#fff;color:#0b4d2c;border-color:#fff}
+.ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:8px 32px}
+.rank h2{margin-top:20px}
+.rank ol{margin:0;padding:0 0 0 1.6em;border-top:1px solid var(--line)}
+.rank li{padding:7px 0;border-bottom:1px solid var(--line)}
+.rank li::marker{color:var(--mute);font-variant-numeric:tabular-nums}
+.rank li>span:first-child{display:inline-block;width:calc(100% - 3.5em)}
+.rank li b{float:right;font-variant-numeric:tabular-nums}
+summary{cursor:pointer;font-weight:600;padding:8px 0}
 footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute);margin-top:48px}
 footer p{margin:6px 0;max-width:90ch}
 .more{margin-top:12px}
 .loading{padding:60px 0;color:var(--mute)}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.tl em{display:none}.tl small.minor,.strip small.minor{visibility:hidden}.tlgap{font-size:0}.bar{grid-template-columns:minmax(5em,7em) minmax(0,1fr) 3.6em}}
+@media(max-width:600px){nav a{padding:11px 8px;font-size:16px}table{font-size:13px}th,td{padding:6px 5px}.tl em{display:none}.tl small.minor,.strip small.minor{visibility:hidden}.tlgap{font-size:0}.bar{grid-template-columns:minmax(5em,7em) minmax(0,1fr) 3.6em}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -120,13 +130,14 @@ footer p{margin:6px 0;max-width:90ch}
       <a href="#teams" data-v="teams">Teams</a>
       <a href="#compare" data-v="compare">Compare</a>
       <a href="#players" data-v="players">Players</a>
+      <a href="#rankings" data-v="rankings">Rankings</a>
     </nav>
   </div>
   <div id="hero" class="hero"></div>
 </div></header>
 <main class="band" style="padding-top:8px"><div class="wrap" id="main"><p class="loading">Loading the data…</p></div></main>
 <footer class="band"><div class="wrap">
-  <p><b>Data sources.</b> 1930–2022: <a href="https://github.com/jfjelstul/worldcup">Fjelstul World Cup Database</a>, © 2023 Joshua C. Fjelstul, Ph.D., used under <a href="https://creativecommons.org/licenses/by-sa/4.0/legalcode">CC-BY-SA 4.0</a> and modified (totals and tables are calculated from it). Assists, shots, xG, passes and other detailed stats for 2018 and 2022: <a href="https://github.com/statsbomb/open-data">StatsBomb Open Data</a>. 2026 results and scorers: <a href="https://github.com/openfootball/worldcup.json">openfootball</a> (public domain).</p>
+  <p><b>Data sources.</b> 1930–2022: <a href="https://github.com/jfjelstul/worldcup">Fjelstul World Cup Database</a>, © 2023 Joshua C. Fjelstul, Ph.D., used under <a href="https://creativecommons.org/licenses/by-sa/4.0/legalcode">CC-BY-SA 4.0</a> and modified (totals and tables are calculated from it). Assists, shots, xG, passes and other detailed stats for 2018 and 2022: <a href="https://github.com/statsbomb/open-data">StatsBomb Open Data</a>. 2026 results and scorers: <a href="https://github.com/openfootball/worldcup.json">openfootball</a> (public domain). Crowds: <a href="https://www.theglobalstatistics.com/soccer-world-cup-attendance-statistics/">The Global Statistics</a>; 2026 from <a href="https://www.geo.tv/latest/674010-with-more-matches-world-cup-shatters-attendance-and-tv-records">Geo News</a>. Host spending: <a href="https://en.wikipedia.org/wiki/Economics_of_the_FIFA_World_Cup">Wikipedia</a>. FIFA revenue: <a href="https://inside.fifa.com/en/about-fifa/organisation/finances">FIFA financial reports</a>.</p>
   <p>How we count: a match decided on penalties counts as a draw, as FIFA does. West Germany and Germany are listed separately, as are Soviet Union and Russia. Line-ups and cards exist from 1970; goals for every tournament.</p>
 </div></footer>
 
@@ -157,21 +168,30 @@ function table(el,cols,rows,opts={}){
 }
 
 // ---------- Tournaments ----------
+let tlMetric='gpm';
+const money=v=>v==null?'–':v>=10?'$'+fmt(v)+' bn':'$'+(+v).toString()+' bn';
+const crowd=t=>(t.att_approx?'about ':'')+t.att_avg.toLocaleString();
 function heroTimeline(){
-  const y0=1928,y1=2028,max=Math.max(...T.map(t=>t.goals/t.matches));
-  const w=100/(y1-y0)*3;
-  return `<div class="tlwrap"><div class="tl">${T.map(t=>{const gpm=t.goals/t.matches;return `<a href="#t-${t.year}" style="left:${(t.year-y0-1.5)/(y1-y0)*100}%;width:${w}%" title="${t.year} ${esc(t.host)}: ${fmt(gpm,2)} goals per match, won by ${esc(t.winner)}"><em>${fmt(gpm,1)}</em><i style="height:${gpm/max*82}%"></i>${t.year===1930||t.year%20===10||t.year===2026?`<small>${t.year}</small>`:`<small class="minor">’${String(t.year).slice(2)}</small>`}</a>`}).join('')}<div class="tlgap" style="left:${(1942-y0)/(y1-y0)*100}%">No tournament 1942, 1946</div></div></div>
-  <div class="tlnote"><span>Goals per match at each World Cup. Tap a year to open it.</span><span>Peak: ${(()=>{const p=T.reduce((a,b)=>b.goals/b.matches>a.goals/a.matches?b:a);return esc(p.host)+' '+p.year+', '+fmt(p.goals/p.matches,1)+' a game'})()}</span></div>`;
+  const y0=1928,y1=2028,val=t=>tlMetric==='gpm'?t.goals/t.matches:t.att_avg,max=Math.max(...T.map(val));
+  const w=100/(y1-y0)*3,lab=t=>tlMetric==='gpm'?fmt(val(t),1):Math.round(val(t)/1000)+'k';
+  const peak=T.reduce((a,b)=>val(b)>val(a)?b:a);
+  return `<div class="ctrl" style="margin:22px 0 0"><button class="tog ${tlMetric==='gpm'?'on':''}" data-m="gpm">Goals per match</button><button class="tog ${tlMetric==='att'?'on':''}" data-m="att">Average crowd</button></div>
+  <div class="tlwrap"><div class="tl">${T.map(t=>`<a href="#t-${t.year}" style="left:${(t.year-y0-1.5)/(y1-y0)*100}%;width:${w}%" title="${t.year} ${esc(t.host)}: ${fmt(t.goals/t.matches,2)} goals per match, average crowd ${crowd(t)}"><em>${lab(t)}</em><i style="height:${val(t)/max*82}%"></i>${t.year===1930||t.year%20===10||t.year===2026?`<small>${t.year}</small>`:`<small class="minor">’${String(t.year).slice(2)}</small>`}</a>`).join('')}<div class="tlgap" style="left:${(1942-y0)/(y1-y0)*100}%">No tournament 1942, 1946</div></div></div>
+  <div class="tlnote"><span>${tlMetric==='gpm'?'Goals per match':'Average crowd per match'} at each World Cup. Tap a year to open it.</span><span>Highest: ${esc(peak.host)} ${peak.year}, ${tlMetric==='gpm'?fmt(val(peak),1)+' goals a game':crowd(peak)+' a game'}</span></div>`;
 }
 function viewTournaments(){
   const goals=T.reduce((s,t)=>s+t.goals,0),games=T.reduce((s,t)=>s+t.matches,0);
   const wins={};T.forEach(t=>{wins[t.champion]=(wins[t.champion]||0)+1});
   const topC=Object.entries(wins).sort((a,b)=>b[1]-a[1])[0];
-  $('#hero').innerHTML=`<h1>Every men’s World Cup, 1930 to 2026</h1><p>${T.length} tournaments, ${games.toLocaleString()} matches and ${goals.toLocaleString()} goals. Open any tournament, team or player to dig in.</p>
-  <div class="figs"><div class="gold"><b>${esc(team(topC[0]).name)}</b><span>Most titles (${topC[1]})</span></div><div><b>${fmt(goals/games,2)}</b><span>Goals per match, all time</span></div>${(()=>{const b=P.map(p=>[p,Object.values(p.years).reduce((s,d)=>s+d.goals,0)]).sort((a,b)=>b[1]-a[1])[0];return `<div><b>${esc(b[0].name)}</b><span>Top scorer, ${b[1]} goals</span></div>`})()}<div><b>${Object.keys(wins).length}</b><span>Different champions</span></div></div>${heroTimeline()}`;
+  const best=P.map(p=>[p,Object.values(p.years).reduce((s,d)=>s+d.goals,0)]).sort((a,b)=>b[1]-a[1])[0];
+  const drawHero=()=>{$('#hero').innerHTML=`<h1>Every men’s World Cup, 1930 to 2026</h1><p>${T.length} tournaments, ${games.toLocaleString()} matches, ${goals.toLocaleString()} goals.</p>
+  <div class="figs"><div class="gold"><b>${esc(team(topC[0]).name)}</b><span>Most titles (${topC[1]})</span></div><div><b>${fmt(goals/games,2)}</b><span>Goals per match, all time</span></div><div><b>${esc(best[0].name)}</b><span>Top scorer, ${best[1]} goals</span></div><div><b>${T.find(t=>t.year===1994).att_avg.toLocaleString()}</b><span>Record average crowd (USA 1994)</span></div></div>${heroTimeline()}`;
+    $('#hero').querySelectorAll('.tog').forEach(b=>b.onclick=()=>{tlMetric=b.dataset.m;drawHero()})};
+  drawHero();
   $('#main').innerHTML=`<h2>All tournaments</h2><div id="tt"></div>`;
-  const rows=T.map(t=>{const f=M[t.year].find(m=>m.stage==='Final');return {...t,final:f?`${team(f.h).name} ${f.hs}–${f.as} ${team(f.a).name}${f.pen?` (${f.pen[0]}–${f.pen[1]} pens)`:''}`:'Final group (no final match)',gpm:t.goals/t.matches,top_g:t.top.goals,topn:t.top.players.length>2?`${t.top.players.length} players`:t.top.players.map(p=>PI[p]?.name).join(', ')}});
-  table($('#tt'),[{k:'year',h:'Year',num:1},{k:'host',h:'Host',f:r=>esc(r.host)+(r.source==='openfootball'?'<span class="flag">newer source</span>':'')},{k:'champ',h:'Champion',v:r=>team(r.champion).name,f:r=>`<span class="champ">${esc(team(r.champion).name)}</span>`},{k:'final',h:'Final'},{k:'teams',h:'Teams',num:1},{k:'gpm',h:'Goals/match',num:1,f:r=>fmt(r.gpm,2)},{k:'tg',h:'Top scorer',v:r=>r.top_g,f:r=>`${esc(r.topn)} <span class="muted">(${r.top_g})</span>`}],rows,{sort:'year',href:r=>'t-'+r.year});
+  const rows=T.map(t=>({...t,gpm:t.goals/t.matches,bestn:t.best?PI[t.best]?.name:''}));
+  table($('#tt'),[{k:'year',h:'Year',num:1},{k:'host',h:'Host'},{k:'champ',h:'Champion',v:r=>team(r.champion).name,f:r=>`<span class="champ">${esc(team(r.champion).name)}</span>`},{k:'bestn',h:'Player of the tournament',f:r=>r.best?plink(r.best):'<span class="muted">Not awarded</span>'},{k:'gpm',h:'Goals per match',num:1,f:r=>fmt(r.gpm,2)},{k:'att_avg',h:'Average crowd',num:1,f:r=>crowd(r)}],rows,{sort:'year',href:r=>'t-'+r.year});
+  $('#main').insertAdjacentHTML('beforeend','<p class="note">Player of the tournament is FIFA’s Golden Ball, first given in 1982. Crowds marked “about” are rounded figures; 2026 is a media count until FIFA publishes its final total.</p>');
 }
 
 function groupTables(ms,year){
@@ -189,18 +209,19 @@ function gameCard(m){
 function viewTournament(y){
   const t=T.find(t=>t.year===+y);if(!t)return viewTournaments();
   const ms=M[y];
-  $('#hero').innerHTML=`<h1>${t.year} World Cup, ${esc(t.host)}</h1><p>${esc(t.start)} to ${esc(t.end)}. ${t.teams} teams played ${t.matches} matches.${t.source==='openfootball'?' 2026 figures come from a newer, community-maintained source and cover results and scorers only.':''}</p>
-  <div class="figs"><div class="gold"><b>${esc(team(t.champion).name)}</b><span>Champions</span></div><div><b>${esc(team(t.runner_up).name)}</b><span>Runners-up</span></div><div><b>${esc(t.third?team(t.third).name:'–')}</b><span>Third place</span></div><div><b>${t.goals}</b><span>Goals, ${fmt(t.goals/t.matches,2)} a game</span></div><div><b>${t.top.players.length>2?t.top.players.length+' players':esc(t.top.players.map(p=>PI[p]?.name).join(', '))}</b><span>Top scorer, ${t.top.goals} goals</span></div></div>
+  $('#hero').innerHTML=`<h1>${t.year} World Cup, ${esc(t.host)}</h1><p>${t.teams} teams, ${t.matches} matches, ${esc(t.start)} to ${esc(t.end)}.</p>
+  <div class="figs"><div class="gold"><b>${esc(team(t.champion).name)}</b><span>Champions (runners-up: ${esc(team(t.runner_up).name)})</span></div><div><b>${t.best?esc(PI[t.best]?.name):'–'}</b><span>Player of the tournament${t.best?'':' (from 1982)'}</span></div><div><b>${t.top.players.length>2?t.top.players.length+' players':esc(t.top.players.map(p=>PI[p]?.name).join(', '))}</b><span>Top scorer, ${t.top.goals} goals</span></div><div><b>${fmt(t.goals/t.matches,2)}</b><span>Goals per match (${t.goals} in total)</span></div></div>
+  <div class="figs" style="margin-top:8px"><div><b>${crowd(t)}</b><span>Average crowd per match</span></div><div><b>${(t.att_approx?'about ':'')+(t.att/1e6).toFixed(2)} million</b><span>Total crowd</span></div><div><b>${money(t.cost)}</b><span>Host’s spending, estimate</span></div><div><b>${money(t.rev)}</b><span>${t.year===2026?'FIFA revenue 2023–26 (budget)':t.rev?`FIFA revenue ${t.year-3}–${String(t.year).slice(2)}`:'FIFA revenue (no figure)'}</span></div></div>
   <div class="ctrl" style="padding-bottom:20px"><label style="color:#b9d4c2">Jump to tournament<select id="ty">${T.map(x=>`<option ${x.year===t.year?'selected':''}>${x.year}</option>`).join('')}</select></label></div>`;
   $('#ty').onchange=e=>location.hash='t-'+e.target.value;
-  const ko=['Final','Third-place match','Semi-finals','Quarter-finals','Round of 16','Round of 32','Final round'];
-  const teamRows=Object.entries(TM).filter(([k,v])=>v.years[y]).map(([k,v])=>({id:k,name:v.name,...v.years[y],gd:v.years[y].gf-v.years[y].ga,rank:RANK[v.years[y].res]||0}));
-  $('#main').innerHTML=`${t.awards.length?`<h2>Awards</h2><div class="games">${t.awards.map(a=>`<div class="game"><div class="meta">${esc(a.award)}</div><div class="row"><span>${plink(a.p)}</span><span class="muted">${esc(team(a.t).code)}</span></div></div>`).join('')}</div>`:''}
+  const ko=['Final','Third-place match','Semi-finals','Quarter-finals','Round of 16','Round of 32'];
+  const teamRows=Object.entries(TM).filter(([k,v])=>v.years[y]).map(([k,v])=>({id:k,name:v.name,...v.years[y],gd:v.years[y].gf-v.years[y].ga,gpm:v.years[y].gf/v.years[y].p,rank:RANK[v.years[y].res]||0}));
+  $('#main').innerHTML=`${t.cost||t.rev?'<p class="note">Money figures are in US dollars. Host spending estimates vary a lot between sources, because some include new roads, rail and hotels and others count only stadiums. FIFA revenue covers its whole four-year cycle, most of it earned from the World Cup.</p>':''}
   <h2>How every team did</h2><div id="tteams"></div>
-  ${ko.map(s=>{const g=ms.filter(m=>m.stage===s&&!(s==='Final round'));return g.length?`<h2>${esc(s)}</h2><div class="games">${g.map(gameCard).join('')}</div>`:''}).join('')}
-  <h2>Group tables</h2><p class="note">Points use the rule of the time (${+y>=1994?'3':'2'} for a win). Teams level on points are ordered by goal difference, then goals scored.</p><div class="groups">${groupTables(ms,+y)}</div>
-  <h2>Group matches</h2><details><summary>Show all ${ms.filter(m=>m.group).length} group matches</summary><div class="games" style="margin-top:12px">${ms.filter(m=>m.group).map(gameCard).join('')}</div></details>`;
-  table($('#tteams'),[{k:'name',h:'Team',f:r=>tlink(r.id)},{k:'rank',h:'Finish',num:1,f:r=>`<span class="${r.res==='Champions'?'champ':''}">${esc(r.res)}</span>`},{k:'p',h:'P',num:1},{k:'w',h:'W',num:1},{k:'d',h:'D',num:1},{k:'l',h:'L',num:1},{k:'gf',h:'GF',num:1,tip:'Goals for'},{k:'ga',h:'GA',num:1,tip:'Goals against'},{k:'gd',h:'GD',num:1,f:r=>(r.gd>0?'+':'')+r.gd}],teamRows,{sort:'rank',href:r=>'team-'+r.id});
+  ${ko.map(s=>{const g=ms.filter(m=>m.stage===s);return g.length?`<h2>${esc(s)}</h2><div class="games">${g.map(gameCard).join('')}</div>`:''}).join('')}
+  <h2>Group tables</h2><div class="groups">${groupTables(ms,+y)}</div>
+  <details style="margin-top:20px"><summary>Show all ${ms.filter(m=>m.group).length} group matches</summary><div class="games" style="margin-top:12px">${ms.filter(m=>m.group).map(gameCard).join('')}</div></details>`;
+  table($('#tteams'),[{k:'name',h:'Team',f:r=>tlink(r.id)},{k:'rank',h:'Finish',num:1,f:r=>`<span class="${r.res==='Champions'?'champ':''}">${esc(r.res)}</span>`},{k:'p',h:'P',num:1},{k:'w',h:'W',num:1},{k:'d',h:'D',num:1},{k:'l',h:'L',num:1},{k:'gf',h:'GF',num:1,tip:'Goals for'},{k:'ga',h:'GA',num:1,tip:'Goals against'},{k:'gpm',h:'Goals/match',num:1,f:r=>fmt(r.gpm,1)}],teamRows,{sort:'rank',href:r=>'team-'+r.id});
 }
 
 // ---------- Teams ----------
@@ -210,7 +231,7 @@ function viewTeams(){
   const most=[...rows].sort((a,b)=>b.apps-a.apps)[0],bestw=[...rows].filter(r=>r.p>=20).sort((a,b)=>b.w/b.p-a.w/a.p)[0];
   $('#hero').innerHTML=`<h1>${rows.length} nations have played at a World Cup</h1><p>Sort the all-time table by any column, or open a team to see how far it got at every tournament.</p><div class="figs" style="margin-bottom:28px"><div class="gold"><b>${esc(most.name)}</b><span>Most appearances (${most.apps})</span></div><div><b>${esc(bestw.name)}</b><span>Best win rate, ${fmt(bestw.w/bestw.p*100)}% (20+ games)</span></div><div><b>${rows.filter(r=>r.titles).length}</b><span>Teams with a title</span></div><div><b>${rows.filter(r=>r.apps===1).length}</b><span>One-time participants</span></div></div>`;
   $('#main').innerHTML=`<h2>All-time table</h2><div class="ctrl"><label>Confederation<select id="cf"><option value="">All</option>${[...new Set(rows.map(r=>r.conf))].sort().map(c=>`<option>${esc(c)}</option>`).join('')}</select></label></div><div id="at"></div>`;
-  const draw=()=>{const c=$('#cf').value;table($('#at'),[{k:'name',h:'Team',f:r=>tlink(r.id)},{k:'apps',h:'World Cups',num:1},{k:'titles',h:'Titles',num:1,f:r=>r.titles?`<span class="champ">${r.titles}</span>`:'0'},{k:'best',h:'Best finish',num:1,f:r=>esc(r.bestLabel)},{k:'p',h:'P',num:1},{k:'w',h:'W',num:1},{k:'d',h:'D',num:1},{k:'l',h:'L',num:1},{k:'gf',h:'GF',num:1},{k:'ga',h:'GA',num:1},{k:'gd',h:'GD',num:1,f:r=>(r.gd>0?'+':'')+r.gd},{k:'wp',h:'Win %',num:1,v:r=>r.w/r.p,f:r=>fmt(r.w/r.p*100)}],rows.filter(r=>!c||r.conf===c),{sort:'p',href:r=>'team-'+r.id})};
+  const draw=()=>{const c=$('#cf').value;table($('#at'),[{k:'name',h:'Team',f:r=>tlink(r.id)},{k:'apps',h:'World Cups',num:1},{k:'titles',h:'Titles',num:1,f:r=>r.titles?`<span class="champ">${r.titles}</span>`:'0'},{k:'best',h:'Best finish',num:1,f:r=>esc(r.bestLabel)},{k:'p',h:'P',num:1},{k:'w',h:'W',num:1},{k:'d',h:'D',num:1},{k:'l',h:'L',num:1},{k:'gf',h:'GF',num:1},{k:'ga',h:'GA',num:1},{k:'gd',h:'GD',num:1,f:r=>(r.gd>0?'+':'')+r.gd},{k:'gpm',h:'Goals/match',num:1,v:r=>r.gf/r.p,f:r=>fmt(r.gf/r.p,1)},{k:'wp',h:'Win %',num:1,v:r=>r.w/r.p,f:r=>fmt(r.w/r.p*100)}],rows.filter(r=>!c||r.conf===c),{sort:'p',href:r=>'team-'+r.id})};
   $('#cf').onchange=draw;draw();
 }
 function strip(id){
@@ -226,7 +247,7 @@ function viewTeam(id){
   const rows=Object.entries(tm.years).map(([y,r])=>({y:+y,...r,gd:r.gf-r.ga,rank:RANK[r.res]||0}));
   const sc={};P.forEach(p=>Object.entries(p.years).forEach(([y,d])=>{if(d.team===id&&d.goals){sc[p.id]=sc[p.id]||{id:p.id,goals:0,wc:[]};sc[p.id].goals+=d.goals;sc[p.id].wc.push(y)}}));
   $('#main').innerHTML=`<div class="ctrl"><a href="#compare-${esc(id)}"><button>Compare ${esc(tm.name)} with other teams</button></a></div><div class="two"><div><h2>Tournament by tournament</h2><div id="ty2"></div></div><div><h2>Top World Cup scorers</h2><div id="ts"></div></div></div>`;
-  table($('#ty2'),[{k:'y',h:'Year',num:1,f:r=>`<a href="#t-${r.y}">${r.y}</a>`},{k:'rank',h:'Finish',num:1,f:r=>`<span class="${r.res==='Champions'?'champ':''}">${esc(r.res)}</span>`},{k:'p',h:'P',num:1},{k:'w',h:'W',num:1},{k:'d',h:'D',num:1},{k:'l',h:'L',num:1},{k:'gf',h:'GF',num:1},{k:'ga',h:'GA',num:1}],rows,{sort:'y',href:r=>'t-'+r.y});
+  table($('#ty2'),[{k:'y',h:'Year',num:1,f:r=>`<a href="#t-${r.y}">${r.y}</a>`},{k:'rank',h:'Finish',num:1,f:r=>`<span class="${r.res==='Champions'?'champ':''}">${esc(r.res)}</span>`},{k:'p',h:'P',num:1},{k:'w',h:'W',num:1},{k:'d',h:'D',num:1},{k:'l',h:'L',num:1},{k:'gf',h:'GF',num:1},{k:'ga',h:'GA',num:1},{k:'gpm',h:'Goals/match',num:1,v:r=>r.gf/r.p,f:r=>fmt(r.gf/r.p,1)}],rows,{sort:'y',href:r=>'t-'+r.y});
   table($('#ts'),[{k:'n',h:'Player',v:r=>PI[r.id].name,f:r=>plink(r.id)},{k:'wc',h:'World Cups',f:r=>esc(r.wc.join(', '))},{k:'goals',h:'Goals',num:1}],Object.values(sc),{sort:'goals',limit:15});
 }
 
@@ -248,41 +269,53 @@ function viewCompare(pre){
   $('#cmp').innerHTML=S.length?`<div class="metric"><h3>Finish</h3>${S.map(({i,s})=>`<div class="bar" style="--c:var(--c${i+1})"><span>${esc(s.label)}</span><span><b style="color:var(--ink)">${esc(s.res)}</b></span><span></span></div>`).join('')}</div>`+metrics.map(([n,f,d])=>{const vals=S.map(x=>f(x.s)),mx=Math.max(...vals.map(Math.abs),0.0001);return `<div class="metric"><h3>${n}</h3>${S.map(({i,s},j)=>`<div class="bar" style="--c:var(--c${i+1})"><span title="${esc(s.label)}">${esc(s.label)}</span><span class="tr"><i style="width:${Math.max(0,vals[j])/mx*100}%"></i></span><b>${fmt(vals[j],d)}</b></div>`).join('')}</div>`}).join(''):'<p class="note">Choose a team above.</p>';
 }
 
-// ---------- Players ----------
-const BASIC=[{k:'apps',h:'Apps',num:1,tip:'Appearances (recorded from 1970)',f:r=>r.apps||(r.anyPre?'–':0)},{k:'goals',h:'Goals',num:1},{k:'pens',h:'Pens',num:1,tip:'Goals from penalties'},{k:'yc',h:'Yellow',num:1},{k:'rc',h:'Red',num:1}];
-const SB=[{k:'min',h:'Minutes',num:1},{k:'ast',h:'Assists',num:1},{k:'xg',h:'xG',num:1,tip:'Expected goals: how many goals an average player would score from these chances',f:r=>fmt(r.xg,1)},{k:'shots',h:'Shots',num:1},{k:'sot',h:'On target',num:1},{k:'kp',h:'Key passes',num:1,tip:'Passes that led to a shot'},{k:'pp',h:'Pass %',num:1,v:r=>r.passes?r.pass_ok/r.passes:0,f:r=>r.passes?fmt(r.pass_ok/r.passes*100):'–'},{k:'drb_ok',h:'Dribbles',num:1,tip:'Successful dribbles'},{k:'tkl',h:'Tackles',num:1},{k:'int',h:'Intercepts',num:1},{k:'saves',h:'Saves',num:1}];
-let pf={y:'all',t:'',pos:'',q:''};
+// ---------- Players & rankings ----------
+const tot=(p,k,ys)=>Object.entries(p.years).filter(([y])=>!ys||ys.includes(y)).reduce((s,[,d])=>s+(k in d?d[k]:(d.sb?.[k]||0)),0);
+function viewRankings(){
+  const scored=P.map(p=>({p,goals:tot(p,'goals'),apps:tot(p,'apps'),ast:tot(p,'ast')}));
+  const list=(title,note,rows,val,fmtv=v=>v)=>`<div class="rank"><h2>${title}</h2><p class="note">${note}</p><ol>${rows.slice(0,15).map(r=>`<li><span>${plink(r.p.id)} <span class="muted">${esc(team(Object.values(r.p.years).pop().team).code)}</span></span><b>${fmtv(val(r))}</b></li>`).join('')}</ol></div>`;
+  const by=k=>[...scored].sort((a,b)=>b[k]-a[k]);
+  const gpm=scored.filter(r=>r.apps>=10).map(r=>({...r,gpm:r.goals/r.apps})).sort((a,b)=>b.gpm-a.gpm);
+  $('#hero').innerHTML=`<h1>All-time rankings</h1><p>The best World Cup records ever, across every tournament.</p><div style="height:24px"></div>`;
+  $('#main').innerHTML=`<div class="ranks">${list('Goals','Every World Cup, 1930 to 2026.',by('goals'),r=>r.goals)}${list('Appearances','Matches played, 1970 to 2022. Earlier line-ups and 2026 are not in the data yet.',by('apps'),r=>r.apps)}${list('Assists','2018 and 2022 only. Older World Cups did not record assists in any open data.',by('ast'),r=>r.ast)}${list('Goals per match','Players with 10 or more matches, 1970 to 2022.',gpm,r=>r.gpm,v=>fmt(v,2))}</div>`;
+}
+const SB=[{k:'min',h:'Minutes',num:1},{k:'ast',h:'Assists',num:1},{k:'shots',h:'Shots',num:1},{k:'xg',h:'xG',num:1,tip:'Expected goals: how many goals an average player would score from these chances',f:r=>fmt(r.xg,1)},{k:'kp',h:'Key passes',num:1,tip:'Passes that led to a shot'},{k:'pp',h:'Pass %',num:1,v:r=>r.passes?r.pass_ok/r.passes:0,f:r=>r.passes?fmt(r.pass_ok/r.passes*100):'–'}];
+let pf={y:'all',t:'',q:''};
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function playerRows(){
   return P.map(p=>{let ys=Object.entries(p.years);if(pf.y!=='all')ys=ys.filter(([y])=>y===pf.y);if(!ys.length)return null;
-    const r={id:p.id,name:p.name,pos:p.pos,apps:0,goals:0,pens:0,yc:0,rc:0,wc:ys.length,team:ys[ys.length-1][1].team,teams:new Set(ys.map(x=>x[1].team)),anyPre:ys.some(([y])=>+y<1970||y==='2026')};
-    ys.forEach(([y,d])=>{['apps','goals','pens','yc','rc'].forEach(k=>r[k]+=d[k]);if(d.sb)Object.entries(d.sb).forEach(([k,v])=>r[k]=(r[k]||0)+v)});
-    SB.forEach(c=>{if(r[c.k]==null)r[c.k]=0});return r}).filter(r=>r&&(!pf.t||r.teams.has(pf.t))&&(!pf.pos||r.pos===pf.pos)&&(!pf.q||norm(r.name).includes(norm(pf.q))));
+    const r={id:p.id,name:p.name,apps:0,goals:0,wc:ys.length,team:ys[ys.length-1][1].team,teams:new Set(ys.map(x=>x[1].team))};
+    ys.forEach(([y,d])=>{r.apps+=d.apps;r.goals+=d.goals;if(d.sb)Object.entries(d.sb).forEach(([k,v])=>r[k]=(r[k]||0)+v)});
+    SB.forEach(c=>{if(r[c.k]==null)r[c.k]=0});return r}).filter(r=>r&&(!pf.t||r.teams.has(pf.t))&&(!pf.q||norm(r.name).includes(norm(pf.q))));
 }
-const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function viewPlayers(){
-  $('#hero').innerHTML=`<h1>Players, from Guillermo Stábile to Kylian Mbappé</h1><p>Goals for every World Cup. Appearances and cards from 1970. Assists, shots, expected goals, passes and defending for 2018 and 2022.</p><div style="height:24px"></div>`;
+  $('#hero').innerHTML=`<h1>Find a player</h1><p>Search any player who has played or scored at a World Cup. Open a player to see every match they played.</p><div style="height:24px"></div>`;
   const teamOpts=Object.entries(TM).filter(([k,v])=>Object.keys(v.years).length).sort((a,b)=>a[1].name.localeCompare(b[1].name));
-  $('#main').innerHTML=`<div class="ctrl"><label>Tournament<select id="py"><option value="all">All World Cups</option>${yearsOf().slice().reverse().map(y=>`<option ${y===pf.y?'selected':''}>${y}${DETAIL.includes(y)?' (detailed)':''}</option>`).join('')}</select></label><label>Team<select id="pt"><option value="">All teams</option>${teamOpts.map(([k,v])=>`<option value="${k}" ${k===pf.t?'selected':''}>${esc(v.name)}</option>`).join('')}</select></label><label>Position<select id="pp"><option value="">All</option>${[['GK','Goalkeeper'],['DF','Defender'],['MF','Midfielder'],['FW','Forward']].map(([k,v])=>`<option value="${k}" ${k===pf.pos?'selected':''}>${v}</option>`).join('')}</select></label><label>Search<input id="pq" type="search" placeholder="e.g. Pelé" value="${esc(pf.q)}"></label></div><p class="note" id="pn"></p><div id="pl"></div>`;
+  $('#main').innerHTML=`<div class="ctrl"><label>Search<input id="pq" type="search" placeholder="e.g. Pelé" value="${esc(pf.q)}"></label><label>World Cup<select id="py"><option value="all">All</option>${yearsOf().slice().reverse().map(y=>`<option ${y===pf.y?'selected':''}>${y}</option>`).join('')}</select></label><label>Team<select id="pt"><option value="">All teams</option>${teamOpts.map(([k,v])=>`<option value="${k}" ${k===pf.t?'selected':''}>${esc(v.name)}</option>`).join('')}</select></label></div><p class="note" id="pn"></p><div id="pl"></div>`;
   const draw=()=>{const rows=playerRows();const det=DETAIL.includes(pf.y);
-    $('#pn').textContent=`${rows.length.toLocaleString()} players. ${det?'Detailed stats from StatsBomb event data.':pf.y==='2026'?'2026: goals only so far.':'Pick 2018 or 2022 for assists, shots, xG and more.'}`;
-    table($('#pl'),[{k:'name',h:'Player',f:r=>plink(r.id)},{k:'team',h:'Team',v:r=>team(r.team).name,f:r=>`<span class="code">${esc(team(r.team).code)}</span>`},{k:'pos',h:'Pos'},...(pf.y==='all'?[{k:'wc',h:'World Cups',num:1}]:[]),...BASIC,...(det?SB:[])],rows,{sort:'goals',limit:100,href:r=>'p-'+r.id})};
-  $('#py').onchange=e=>{pf.y=e.target.value.slice(0,4)==='All '?'all':e.target.value.slice(0,4);draw()};
-  $('#pt').onchange=e=>{pf.t=e.target.value;draw()};$('#pp').onchange=e=>{pf.pos=e.target.value;draw()};
+    $('#pn').textContent=`${rows.length.toLocaleString()} players. ${det?'Assists, shots, xG and passing come from StatsBomb.':'Pick 2018 or 2022 for assists, shots and passing.'}`;
+    table($('#pl'),[{k:'name',h:'Player',f:r=>plink(r.id)},{k:'team',h:'Team',v:r=>team(r.team).name,f:r=>`<span class="code">${esc(team(r.team).code)}</span>`},...(pf.y==='all'?[{k:'wc',h:'World Cups',num:1}]:[]),{k:'apps',h:'Matches',num:1,tip:'Recorded from 1970 to 2022'},{k:'goals',h:'Goals',num:1},...(det?SB:pf.y==='all'?[SB[1]]:[])],rows,{sort:'goals',limit:50,href:r=>'p-'+r.id})};
+  $('#py').onchange=e=>{pf.y=e.target.value==='All'?'all':e.target.value;draw()};
+  $('#pt').onchange=e=>{pf.t=e.target.value;draw()};
   $('#pq').oninput=e=>{pf.q=e.target.value;draw()};draw();
 }
+let MI={};
 function viewPlayer(id){
   const p=PI[id];if(!p)return viewPlayers();
-  const ys=Object.entries(p.years);const tot=k=>ys.reduce((s,[,d])=>s+(d[k]||0),0);const sbt=k=>ys.reduce((s,[,d])=>s+(d.sb?.[k]||0),0);
-  const posName={GK:'Goalkeeper',DF:'Defender',MF:'Midfielder',FW:'Forward'}[p.pos]||'';
+  const ys=Object.entries(p.years);
   const teamsP=[...new Set(ys.map(([,d])=>d.team))];
-  $('#hero').innerHTML=`<h1>${esc(p.name)}</h1><p>${esc(posName)}${posName?' for ':''}${teamsP.map(t=>esc(team(t).name)).join(', ')}. World Cups: ${ys.map(([y])=>y).join(', ')}.</p>
-  <div class="figs" style="margin-bottom:28px"><div class="gold"><b>${tot('goals')}</b><span>World Cup goals</span></div><div><b>${tot('apps')||'–'}</b><span>Appearances${ys.some(([y])=>+y<1970||y==='2026')?' (partial)':''}</span></div>${ys.some(([,d])=>d.sb)?`<div><b>${sbt('ast')}</b><span>Assists (2018 and 2022)</span></div><div><b>${fmt(sbt('xg'),1)}</b><span>Expected goals (2018 and 2022)</span></div>`:''}<div><b>${tot('yc')} / ${tot('rc')}</b><span>Yellow / red cards</span></div></div>`;
-  const rows=ys.map(([y,d])=>({y:+y,...d,...(d.sb||{})}));
-  const hasSB=rows.some(r=>r.min);
-  $('#main').innerHTML=`<h2>By tournament</h2><div id="pyt"></div>${hasSB?'<p class="note">Detailed columns come from StatsBomb event data, available for 2018 and 2022.</p>':''}<h2>Goals</h2><div class="games" id="pg"></div>`;
-  table($('#pyt'),[{k:'y',h:'Year',num:1,f:r=>`<a href="#t-${r.y}">${r.y}</a>`},{k:'team',h:'Team',f:r=>tlink(r.team)},{k:'apps',h:'Apps',num:1,f:r=>r.y<1970||r.y===2026?'–':r.apps},{k:'starts',h:'Starts',num:1,f:r=>r.y<1970||r.y===2026?'–':r.starts},{k:'goals',h:'Goals',num:1},{k:'pens',h:'Pens',num:1},{k:'yc',h:'Yellow',num:1},{k:'rc',h:'Red',num:1},...(hasSB?SB.map(c=>({...c,f:r=>r.min?(c.f?c.f(r):r[c.k]??0):'–'})):[])],rows,{sort:'y'});
-  const gl=[];Object.entries(M).forEach(([y,ms])=>ms.forEach(m=>(m.g||[]).forEach(g=>{if(g.p===id)gl.push({m,g})})));
-  $('#pg').innerHTML=gl.length?gl.map(({m,g})=>`<div class="game"><div class="row"><span>${tlink(m.h)} ${m.hs}–${m.as} ${tlink(m.a)}</span></div><div class="meta">${esc(m.date)} · ${esc(m.stage)} · ${esc(g.min)}${g.pen?' · penalty':''}${g.og?' · own goal':''}</div></div>`).join(''):'<p class="note">No World Cup goals.</p>';
+  const won=T.filter(t=>t.best===id).map(t=>t.year);
+  const hasSB=ys.some(([,d])=>d.sb);
+  $('#hero').innerHTML=`<h1>${esc(p.name)}</h1><p>${teamsP.map(t=>esc(team(t).name)).join(', ')}. World Cups: ${ys.map(([y])=>y).join(', ')}.</p>
+  <div class="figs" style="margin-bottom:28px"><div class="gold"><b>${tot(p,'goals')}</b><span>World Cup goals</span></div><div><b>${tot(p,'apps')||'–'}</b><span>Matches${ys.some(([y])=>+y<1970||y==='2026')?' (1970–2022 only)':''}</span></div>${hasSB?`<div><b>${tot(p,'ast')}</b><span>Assists (2018, 2022)</span></div>`:''}${won.length?`<div class="gold"><b>${won.join(', ')}</b><span>Player of the tournament</span></div>`:''}</div>`;
+  // match list: appearances, plus matches where they scored (covers pre-1970 and 2026)
+  const ids=new Map((p.m||[]).map(([mid,st])=>[mid,st]));
+  Object.values(M).forEach(ms=>ms.forEach(m=>(m.g||[]).forEach(g=>{if(g.p===id&&!ids.has(m.id))ids.set(m.id,null)})));
+  const rows=[...ids].map(([mid,st])=>{const m=MI[mid];const g=(m.g||[]).filter(x=>x.p===id&&!x.og);const c=(m.c||[]).filter(x=>x.p===id);const s=p.sbm?.[mid];
+    const myT=g[0]?.t||p.years[m.date.slice(0,4)]?.team;const home=m.h===myT;
+    return {mid,m,date:m.date,stage:m.stage,opp:home?m.a:m.h,score:home?`${m.hs}–${m.as}`:`${m.as}–${m.hs}`,res:(home?m.hs-m.as:m.as-m.hs)>0?'W':(home?m.hs-m.as:m.as-m.hs)<0?'L':'D',st,goals:g.length,ast:s?s[1]:null,min:s?s[0]:null,shots:s?s[2]:null,xg:s?s[3]:null,cards:c.map(x=>x.r?'Red':'Yellow').join(', ')}});
+  $('#main').innerHTML=`<h2>Match by match</h2><p class="note">${rows.length} matches. ${hasSB?'Minutes, assists, shots and xG are shown for 2018 and 2022. ':''}${ys.some(([y])=>+y<1970||y==='2026')?'Before 1970 and in 2026, only matches where they scored are listed.':''}</p><div id="pm"></div>`;
+  table($('#pm'),[{k:'date',h:'Date',f:r=>`<a href="#t-${r.date.slice(0,4)}">${esc(r.date)}</a>`},{k:'stage',h:'Stage'},{k:'opp',h:'Opponent',v:r=>team(r.opp).name,f:r=>tlink(r.opp)},{k:'score',h:'Score',f:r=>`<b>${esc(r.res)}</b> ${esc(r.score)}${r.m.pen?' (pens)':''}`},{k:'st',h:'Started',f:r=>r.st==null?'–':r.st?'Yes':'Sub'},...(hasSB?[{k:'min',h:'Minutes',num:1,f:r=>r.min??'–'}]:[]),{k:'goals',h:'Goals',num:1,f:r=>r.goals||''},...(hasSB?[{k:'ast',h:'Assists',num:1,f:r=>r.ast==null?'–':r.ast||''},{k:'shots',h:'Shots',num:1,f:r=>r.shots??'–'},{k:'xg',h:'xG',num:1,f:r=>r.xg==null?'–':fmt(r.xg,1)}]:[]),{k:'cards',h:'Cards'}],rows,{sort:'date'});
 }
 
 // ---------- routing ----------
@@ -290,10 +323,10 @@ function route(){
   const h=location.hash.slice(1)||'tournaments';let v=h.split('-')[0];
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===(v==='t'?'tournaments':v==='team'?'teams':v==='p'?'players':v)));
   if(v==='t')viewTournament(h.slice(2));else if(v==='team')viewTeam(h.slice(5));else if(v==='p')viewPlayer(h.slice(2));
-  else if(v==='teams')viewTeams();else if(v==='compare')viewCompare(h.slice(8));else if(v==='players')viewPlayers();else viewTournaments();
+  else if(v==='teams')viewTeams();else if(v==='compare')viewCompare(h.slice(8));else if(v==='players')viewPlayers();else if(v==='rankings')viewRankings();else viewTournaments();
   window.scrollTo(0,0);
 }
-Promise.all(['tournaments','teams','matches','players'].map(n=>fetch('data/'+n+'.json').then(r=>r.json()))).then(([a,b,c,d])=>{T=a;TM=b;M=c;P=d;P.forEach(p=>PI[p.id]=p);window.addEventListener('hashchange',route);route()}).catch(e=>{$('#main').innerHTML='<p class="loading">The data could not be loaded. Please refresh the page.</p>';console.error(e)});
+Promise.all(['tournaments','teams','matches','players'].map(n=>fetch('data/'+n+'.json').then(r=>r.json()))).then(([a,b,c,d])=>{T=a;TM=b;M=c;P=d;P.forEach(p=>PI[p.id]=p);Object.values(M).forEach(ms=>ms.forEach(m=>MI[m.id]=m));window.addEventListener('hashchange',route);route()}).catch(e=>{$('#main').innerHTML='<p class="loading">The data could not be loaded. Please refresh the page.</p>';console.error(e)});
 }
 </script>
 </body>
