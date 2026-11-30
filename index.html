@@ -326,7 +326,7 @@ function route(){
   else if(v==='teams')viewTeams();else if(v==='compare')viewCompare(h.slice(8));else if(v==='players')viewPlayers();else if(v==='rankings')viewRankings();else viewTournaments();
   window.scrollTo(0,0);
 }
-Promise.all(['tournaments','teams','matches','players'].map(n=>fetch('data/'+n+'.json').then(r=>r.json()))).then(([a,b,c,d])=>{T=a;TM=b;M=c;P=d;P.forEach(p=>PI[p.id]=p);Object.values(M).forEach(ms=>ms.forEach(m=>MI[m.id]=m));window.addEventListener('hashchange',route);route()}).catch(e=>{$('#main').innerHTML='<p class="loading">The data could not be loaded. Please refresh the page.</p>';console.error(e)});
+Promise.all(['tournaments','teams','matches','players'].map(n=>fetch('data/'+n+'.json?v=2').then(r=>r.json()))).then(([a,b,c,d])=>{T=a;TM=b;M=c;P=d;P.forEach(p=>PI[p.id]=p);Object.values(M).forEach(ms=>ms.forEach(m=>MI[m.id]=m));window.addEventListener('hashchange',route);route()}).catch(e=>{$('#main').innerHTML='<p class="loading">The data could not be loaded. Please refresh the page.</p>';console.error(e)});
 }
 </script>
 </body>
